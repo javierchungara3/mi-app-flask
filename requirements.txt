@@ -13,3 +13,4 @@ ptyprocess==0.7.0
 pyngrok==9.1.1
 PyYAML==6.0.3
 Werkzeug==3.1.9
+flask-cors
