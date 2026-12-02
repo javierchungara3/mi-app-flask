@@ -128,5 +128,86 @@ def exportar_ventas_pos():
         headers={"Content-disposition": "attachment; filename=ventas_marketpos.csv"}
     )
 
+@app.route('/panel')
+def panel_marketpos():
+    conn = sqlite3.connect('usuarios.db')
+    cursor = conn.cursor()
+    cursor.execute('SELECT fecha, datos_json FROM respaldos_pos ORDER BY id DESC LIMIT 1')
+    fila = cursor.fetchone()
+    conn.close()
+
+    ultima_fecha = "Aún no se han subido datos desde la app"
+    productos = []
+    ventas = []
+    total_ingresos = 0.0
+
+    if fila:
+        ultima_fecha = fila[0]
+        datos = json.loads(fila[1])
+        productos = datos.get('productos', [])
+        ventas = datos.get('ventas', [])
+        total_ingresos = sum(float(v.get('total', 0)) for v in ventas)
+
+    html = f"""
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Panel Web - MarketPOS</title>
+        <style>
+            body {{ font-family: 'Segoe UI', sans-serif; background: #f1f5f9; margin: 0; padding: 20px; color: #1e293b; }}
+            .contenedor {{ max-width: 900px; margin: auto; }}
+            .header {{ background: #1e3a8a; color: white; padding: 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }}
+            .btn {{ background: #16a34a; color: white; text-decoration: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; font-size: 14px; }}
+            .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0; }}
+            .card-stat {{ background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); text-align: center; }}
+            .card-stat small {{ color: #64748b; display: block; margin-bottom: 5px; }}
+            .card-stat strong {{ font-size: 24px; color: #1e3a8a; }}
+            .seccion {{ background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 20px; overflow-x: auto; }}
+            table {{ width: 100%; border-collapse: collapse; margin-top: 10px; }}
+            th, td {{ padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: left; font-size: 14px; }}
+            th {{ background: #f8fafc; color: #1e3a8a; }}
+            .bajo {{ color: #dc2626; font-weight: bold; }}
+        </style>
+    </head>
+    <body>
+        <div class="contenedor">
+            <div class="header">
+                <div>
+                    <h2 style="margin:0;">📊 Panel Web MarketPOS</h2>
+                    <small>Última sincronización: {ultima_fecha}</small>
+                </div>
+                <a href="/exportar_ventas" class="btn">📥 Descargar Excel (.CSV)</a>
+            </div>
+
+            <div class="grid">
+                <div class="card-stat"><small>Ingresos Totales</small><strong style="color:#16a34a;">Bs. {total_ingresos:.2f}</strong></div>
+                <div class="card-stat"><small>Ventas Registradas</small><strong>{len(ventas)}</strong></div>
+                <div class="card-stat"><small>Productos en Catálogo</small><strong>{len(productos)}</strong></div>
+            </div>
+
+            <div class="seccion">
+                <h3 style="margin-top:0; color:#1e3a8a;">🧾 Últimas Ventas</h3>
+                <table>
+                    <tr><th>Fecha y Hora</th><th>Detalle</th><th>Total</th></tr>
+                    {''.join(f"<tr><td>{v.get('fecha','')}</td><td>{v.get('detalle','')}</td><td><strong>Bs. {float(v.get('total',0)):.2f}</strong></td></tr>" for v in ventas) or "<tr><td colspan='3'>Sin ventas sincronizadas aún.</td></tr>"}
+                </table>
+            </div>
+
+            <div class="seccion">
+                <h3 style="margin-top:0; color:#1e3a8a;">📦 Inventario Actual</h3>
+                <table>
+                    <tr><th>Producto</th><th>Precio</th><th>Stock</th></tr>
+                    {''.join(f"<tr><td>{p.get('nombre','')}</td><td>Bs. {float(p.get('precio',0)):.2f}</td><td class='{'bajo' if int(p.get('stock',0)) <= 3 else ''}'>{p.get('stock',0)}</td></tr>" for p in productos) or "<tr><td colspan='3'>Sin productos sincronizados aún.</td></tr>"}
+                </table>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    return html
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
+
