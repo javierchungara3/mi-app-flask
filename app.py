@@ -139,14 +139,18 @@ def panel_marketpos():
     ultima_fecha = "Aún no se han subido datos desde la app"
     productos = []
     ventas = []
+    fiados = []
     total_ingresos = 0.0
+    total_fiados = 0.0
 
     if fila:
         ultima_fecha = fila[0]
         datos = json.loads(fila[1])
         productos = datos.get('productos', [])
         ventas = datos.get('ventas', [])
+        fiados = datos.get('fiados', [])
         total_ingresos = sum(float(v.get('total', 0)) for v in ventas)
+        total_fiados = sum(float(f.get('saldo', 0)) for f in fiados)
 
     html = f"""
     <!DOCTYPE html>
@@ -160,7 +164,7 @@ def panel_marketpos():
             .contenedor {{ max-width: 900px; margin: auto; }}
             .header {{ background: #1e3a8a; color: white; padding: 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }}
             .btn {{ background: #16a34a; color: white; text-decoration: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; font-size: 14px; }}
-            .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0; }}
+            .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 15px; margin: 20px 0; }}
             .card-stat {{ background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); text-align: center; }}
             .card-stat small {{ color: #64748b; display: block; margin-bottom: 5px; }}
             .card-stat strong {{ font-size: 24px; color: #1e3a8a; }}
@@ -182,13 +186,22 @@ def panel_marketpos():
             </div>
 
             <div class="grid">
-                <div class="card-stat"><small>Ingresos Totales</small><strong style="color:#16a34a;">Bs. {total_ingresos:.2f}</strong></div>
-                <div class="card-stat"><small>Ventas Registradas</small><strong>{len(ventas)}</strong></div>
+                <div class="card-stat"><small>Ingresos en Caja</small><strong style="color:#16a34a;">Bs. {total_ingresos:.2f}</strong></div>
+                <div class="card-stat"><small>Por Cobrar (Fiados)</small><strong style="color:#d97706;">Bs. {total_fiados:.2f}</strong></div>
+                <div class="card-stat"><small>Ventas Pagadas</small><strong>{len(ventas)}</strong></div>
                 <div class="card-stat"><small>Productos en Catálogo</small><strong>{len(productos)}</strong></div>
             </div>
 
             <div class="seccion">
-                <h3 style="margin-top:0; color:#1e3a8a;">🧾 Últimas Ventas</h3>
+                <h3 style="margin-top:0; color:#d97706;">📒 Cuentas por Cobrar (Fiados)</h3>
+                <table>
+                    <tr><th>Cliente</th><th>Fecha</th><th>Detalle</th><th>Saldo Pendiente</th></tr>
+                    {''.join(f"<tr><td><strong>{f.get('cliente','')}</strong></td><td>{f.get('fecha','')}</td><td>{f.get('detalle','')}</td><td style='color:#d97706; font-weight:bold;'>Bs. {float(f.get('saldo',0)):.2f}</td></tr>" for f in fiados) or "<tr><td colspan='4'>No hay cuentas pendientes por cobrar.</td></tr>"}
+                </table>
+            </div>
+
+            <div class="seccion">
+                <h3 style="margin-top:0; color:#1e3a8a;">🧾 Últimas Ventas Pagadas</h3>
                 <table>
                     <tr><th>Fecha y Hora</th><th>Detalle</th><th>Total</th></tr>
                     {''.join(f"<tr><td>{v.get('fecha','')}</td><td>{v.get('detalle','')}</td><td><strong>Bs. {float(v.get('total',0)):.2f}</strong></td></tr>" for v in ventas) or "<tr><td colspan='3'>Sin ventas sincronizadas aún.</td></tr>"}
